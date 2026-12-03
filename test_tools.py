@@ -89,3 +89,15 @@ def test_date_keywords_from_the_model():
     assert not text(find_inversions(end_date="latest")).startswith("Error")
     assert not text(rate_history("10Y", "earliest", "today")).startswith("Error")
     assert not text(get_rate("now", "10Y")).startswith("Error")
+
+
+def test_long_term_memory(tmp_path, monkeypatch):
+    import tools
+    from core import system_prompt
+    monkeypatch.setattr(tools, "MEMORY_PATH", tmp_path / "memory.json")
+    assert "Saved" in text(tools.remember("The user's name is Rodrigo"))
+    tools.remember("The user's name is Rodrigo")   # duplicates are ignored
+    assert tools.load_memories() == ["The user's name is Rodrigo"]
+    assert "Rodrigo" in system_prompt("otto")      # injected into every conversation
+    assert "Forgot 1" in text(tools.forget("Rodrigo"))
+    assert tools.load_memories() == []

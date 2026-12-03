@@ -14,9 +14,9 @@ Everything runs locally: no cloud APIs, no internet needed during the demo.
 | | |
 |---|---|
 | **Agent loop** | Ollama tool calling with streaming, max 5 tool rounds, automatic retries ([core.py](core.py)) |
-| **8 tools** | rate lookup with interpolation, full curve, curve comparison, rate history, inversion detector, bond pricer (bootstrapped zero curve, YTM, duration), glossary search, data catalogue ([tools.py](tools.py)) |
+| **10 tools** | rate lookup with interpolation, full curve, curve comparison, rate history, inversion detector, bond pricer (bootstrapped zero curve, YTM, duration), glossary search, data catalogue, long-term memory ([tools.py](tools.py)) |
 | **Knowledge (RAG)** | finance glossary searched with `nomic-embed-text` embeddings ([knowledge/glossary.md](knowledge/glossary.md)) |
-| **Memory** | conversation memory per session (last 20 messages), so follow-ups like "and the 30-year?" work |
+| **Memory** | short-term: the last 20 messages of the conversation, so follow-ups like "and the 30-year?" work · long-term: `remember` / `forget` tools save facts about the user (name, preferences) to `memory.json`, injected into every new conversation, even after a restart |
 | **Context** | system prompt with the data range, strict "never invent numbers" rules and a persona |
 | **Personas** | OTTO (tired, sarcastic office robot) and a sober Analyst — same tools, different voice |
 | **Model benchmark** | 12 questions with known answers, scored for tool choice, correct number and speed ([benchmark.py](benchmark.py)) |

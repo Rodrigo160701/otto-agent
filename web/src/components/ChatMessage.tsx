@@ -11,6 +11,8 @@ export const TOOL_INFO: Record<string, { icon: string; label: string }> = {
   find_inversions: { icon: '🚨', label: 'Inversions' },
   price_bond: { icon: '💵', label: 'Price bond' },
   explain_concept: { icon: '📚', label: 'Glossary (RAG)' },
+  remember: { icon: '🧠', label: 'Remember' },
+  forget: { icon: '🧹', label: 'Forget' },
 }
 
 /** Tiny markdown: **bold**, *italic* and "- " bullet lists. */

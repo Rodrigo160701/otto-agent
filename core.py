@@ -17,7 +17,7 @@ from functools import lru_cache
 
 import ollama
 
-from tools import CURVES, TOOLS
+from tools import CURVES, TOOLS, load_memories
 
 DEFAULT_MODEL = os.environ.get("FINSTRUCT_MODEL", "qwen2.5:7b")
 MAX_TOOL_ROUNDS = 5     # stop a model that keeps calling tools forever
@@ -39,6 +39,7 @@ Mandatory rules:
 - For ANY number (rates, spreads, prices, durations) ALWAYS call a tool first. Never make up numbers.
 - If the user gives no date, use 'latest'. Dates as YYYY-MM-DD. Terms like '10Y', '2Y', '3M'.
 - If the user asks what a concept means, call explain_concept.
+- When the user shares their name or a preference, or asks you to remember something, call remember.
 - Never write a tool call inside your answer text: really call the tool.
 - Copy numbers exactly as the tool returns them (e.g. 4.96%, +335bp).
 - If a tool returns an error, tell the user why (for example the available date range).
@@ -89,7 +90,12 @@ def warm_up(model: str = DEFAULT_MODEL):
 
 def system_prompt(persona: str) -> str:
     rules = COMMON_RULES.format(first=CURVES.index.min().date(), last=CURVES.index.max().date())
-    return PERSONAS.get(persona, PERSONAS["otto"])["prompt"] + "\n" + rules
+    prompt = PERSONAS.get(persona, PERSONAS["otto"])["prompt"] + "\n" + rules
+    memories = load_memories()
+    if memories:
+        prompt += "\nLong-term memory (facts you saved in earlier conversations):\n"
+        prompt += "\n".join(f"- {m}" for m in memories) + "\n"
+    return prompt
 
 
 class Agent:
@@ -107,6 +113,8 @@ class Agent:
 
     def stream(self, question: str):
         """Answer one question, yielding events; the conversation is kept as memory."""
+        # Refresh the system prompt so facts saved with `remember` are always included.
+        self.messages[0] = {"role": "system", "content": system_prompt(self.persona)}
         checkpoint = len(self.messages)
         self.messages.append({"role": "user", "content": question})
         try:

@@ -10,6 +10,7 @@ instead of crashing the demo. The docstrings are what Ollama sends to the
 model as the tool description, so keep them short and precise.
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -441,8 +442,73 @@ def market_snapshot() -> list[dict]:
     ]
 
 
+# --------------------------------------------------------------------------- #
+# Long-term memory: facts about the user that survive restarts (memory.json)
+# --------------------------------------------------------------------------- #
+
+MEMORY_PATH = Path(__file__).resolve().parent / "memory.json"
+MAX_MEMORIES = 30
+
+
+def load_memories() -> list[str]:
+    try:
+        return json.loads(MEMORY_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+
+def _save_memories(memories: list[str]):
+    MEMORY_PATH.write_text(json.dumps(memories[-MAX_MEMORIES:], indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def remember(fact: str) -> dict:
+    """
+    Save a fact about the user in long-term memory, so it is remembered in future
+    conversations, even after a restart. Use it when the user tells you their name, their
+    preferences (for example favourite maturities) or asks you to remember something.
+
+    Args:
+        fact: A short fact in the third person, for example "The user's name is Rodrigo".
+
+    Returns:
+        Confirmation that the fact was saved.
+    """
+    try:
+        fact = str(fact).strip()
+        if not fact:
+            raise ValueError("Nothing to remember.")
+        memories = load_memories()
+        if fact not in memories:
+            memories.append(fact)
+            _save_memories(memories)
+        return _ok(f"Saved to long-term memory: {fact}")
+    except Exception as exc:
+        return _error(exc)
+
+
+def forget(fact: str = "") -> dict:
+    """
+    Remove facts from long-term memory. Use it when the user asks you to forget something.
+
+    Args:
+        fact: Words of the fact to forget; empty to forget everything.
+
+    Returns:
+        How many facts were removed.
+    """
+    try:
+        memories = load_memories()
+        words = str(fact).strip().lower()
+        kept = [m for m in memories if words and words not in m.lower()]
+        _save_memories(kept)
+        return _ok(f"Forgot {len(memories) - len(kept)} fact(s).")
+    except Exception as exc:
+        return _error(exc)
+
+
 TOOLS = {
     fn.__name__: fn
     for fn in (list_available_data, get_rate, get_curve, compare_curves,
-               rate_history, find_inversions, price_bond, explain_concept)
+               rate_history, find_inversions, price_bond, explain_concept,
+               remember, forget)
 }
