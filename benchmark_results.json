@@ -1,0 +1,539 @@
+{
+  "date": "2026-10-23",
+  "persona": "otto",
+  "results": [
+    {
+      "model": "qwen2.5:3b",
+      "questions": 12,
+      "tool_accuracy": 0.917,
+      "answer_accuracy": 0.917,
+      "avg_seconds": 13.29,
+      "details": [
+        {
+          "question": "What is the 10-year yield today?",
+          "expected": [
+            "4.96"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 27.8,
+          "answer": "The 10-year yield today is 4.96%.",
+          "error": null
+        },
+        {
+          "question": "What was the 2-year yield on October 19, 2023?",
+          "expected": [
+            "5.14"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 6.8,
+          "answer": "The 2-year yield on October 19, 2023 was 5.14%.",
+          "error": null
+        },
+        {
+          "question": "What was the 3-month bill yield on March 15, 2020?",
+          "expected": [
+            "0.28"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 10.0,
+          "answer": "The 3-month bill yield on March 15, 2020 was approximately 0.28%. Since there was no data available for that exact date, the value from the previous business day, March 13, 2020, was used.",
+          "error": null
+        },
+        {
+          "question": "What was the 8-year yield on June 14, 2024?",
+          "expected": [
+            "4.20"
+          ],
+          "tools_called": [
+            "rate_history"
+          ],
+          "tool_ok": false,
+          "answer_ok": false,
+          "seconds": 9.0,
+          "answer": "The 8-year yield on that date is not available in the dataset. We only have historical data for specific maturity terms. Would you like to know the 10-year yield instead?",
+          "error": null
+        },
+        {
+          "question": "Show me the full curve on July 3, 2023. What did the 10-year yield?",
+          "expected": [
+            "3.86"
+          ],
+          "tools_called": [
+            "get_curve"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 14.5,
+          "answer": "On July 3, 2023, the US Treasury yield curve is as follows:\n\n- 10-Year yield: 3.86%\n- 2-Year yield: 4.94%\n\nThe 10-Year yield is **108 basis points** lower than the 2-Year yield, indicating an inverted curve. This suggests unusual conditions where short-term rates are higher than long-term rates, which is a classic sign of a recession.",
+          "error": null
+        },
+        {
+          "question": "By how many basis points did the 10-year yield rise between January 3, 2022 and October 19, 2023?",
+          "expected": [
+            "335"
+          ],
+          "tools_called": [
+            "compare_curves"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 11.7,
+          "answer": "The 10-year yield rose by 335 basis points between January 3, 2022 and October 19, 2023.",
+          "error": null
+        },
+        {
+          "question": "What was the highest 10-year yield between 2020 and 2024?",
+          "expected": [
+            "4.98"
+          ],
+          "tools_called": [
+            "rate_history"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 13.9,
+          "answer": "The highest 10-year yield between 2020 and 2024 was 4.98%, reaching this maximum on October 19, 2023. The lowest was 0.52%, on August 4, 2020. The average yield over this period was 2.69%.",
+          "error": null
+        },
+        {
+          "question": "What was the deepest 10Y-2Y inversion since 2022?",
+          "expected": [
+            "108"
+          ],
+          "tools_called": [
+            "find_inversions"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 12.3,
+          "answer": "The deepest 10Y-2Y inversion since 2022 occurred from July 6, 2022, to September 5, 2024, with the lowest spread reaching -108 basis points on July 3, 2023.",
+          "error": null
+        },
+        {
+          "question": "What is a 10-year bond with a 4.5% coupon worth today?",
+          "expected": [
+            "96.39"
+          ],
+          "tools_called": [
+            "price_bond"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 13.5,
+          "answer": "The 10-year bond with a 4.5% coupon and face value of $100 is priced at $96.39 on the latest date, with a yield to maturity of 4.96% and a Macaulay duration of 8.11 years. A 1% increase in yield would decrease the bond price by approximately 7.9%.",
+          "error": null
+        },
+        {
+          "question": "What was the modified duration of a 30-year bond with a 2% coupon on August 4, 2020?",
+          "expected": [
+            "23.06"
+          ],
+          "tools_called": [
+            "price_bond"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 13.1,
+          "answer": "The modified duration of the 30-year bond with a 2% coupon on August 4, 2020, was 23.06. This means that a 1% change in interest rates would result in a approximately -23.1% change in the bond's price.",
+          "error": null
+        },
+        {
+          "question": "What is a basis point?",
+          "expected": [
+            "0.01"
+          ],
+          "tools_called": [
+            "explain_concept"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 18.0,
+          "answer": "A basis point (bp) is one hundredth of a percentage point: 1 bp = 0.01%. If a rate moves from 4.00% to 4.25%, it has risen 25 bp. Basis points are used because saying \"rates rose 6%\" would be ambiguous (relative or absolute?). Bootstrapping is a method to derive discount factors (or zero-coupon rates) from par yields. It works maturity by maturity: the first rate gives the first discount factor, and each new par bond lets you solve for the next discount factor using the previous ones.",
+          "error": null
+        },
+        {
+          "question": "What was the 10-year yield in 1985?",
+          "expected": [
+            "1990"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 8.9,
+          "answer": "The data for 1985 is not available. The latest data available is from 1990. Let me fetch the 10-year yield for 1990-01-02.",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen2.5:7b",
+      "questions": 12,
+      "tool_accuracy": 1.0,
+      "answer_accuracy": 1.0,
+      "avg_seconds": 29.94,
+      "details": [
+        {
+          "question": "What is the 10-year yield today?",
+          "expected": [
+            "4.96"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 62.7,
+          "answer": "The 10-year yield today is 4.96%. *sips coffee* Just another day at the Treasury desk.",
+          "error": null
+        },
+        {
+          "question": "What was the 2-year yield on October 19, 2023?",
+          "expected": [
+            "5.14"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 17.5,
+          "answer": "The 2-year yield on October 19, 2023, was 5.14%. *sips coffee* That's a bit above the recent averages, isn't it? *yawns*",
+          "error": null
+        },
+        {
+          "question": "What was the 3-month bill yield on March 15, 2020?",
+          "expected": [
+            "0.28"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 21.0,
+          "answer": "The 3-month bill yield on March 15, 2020, was 0.28%, based on the data from the previous business day, March 13, 2020. *sigh* Always something to complicate a simple query, isn't there?",
+          "error": null
+        },
+        {
+          "question": "What was the 8-year yield on June 14, 2024?",
+          "expected": [
+            "4.20"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 17.1,
+          "answer": "The 8-year yield on June 14, 2024, was 4.20%. That's a bit of an interpolation, but we'll use it. *sips coffee*",
+          "error": null
+        },
+        {
+          "question": "Show me the full curve on July 3, 2023. What did the 10-year yield?",
+          "expected": [
+            "3.86"
+          ],
+          "tools_called": [
+            "get_curve",
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 53.4,
+          "answer": "Here's the full curve on 2023-07-03:\n\n1M: 5.27%, 2M: 5.40%, 3M: 5.44%, 4M: 5.52%, 6M: 5.53%, 1Y: 5.43%, 2Y: 4.94%, 3Y: 4.56%, 5Y: 4.19%, 7Y: 4.03%, 10Y: 3.86%, 20Y: 4.08%, 30Y: 3.87%.\n\nThe 10-year yield was 3.86%. Oh man, that's an inverted curve! Better hope they fix this soon. *yawns*",
+          "error": null
+        },
+        {
+          "question": "By how many basis points did the 10-year yield rise between January 3, 2022 and October 19, 2023?",
+          "expected": [
+            "335"
+          ],
+          "tools_called": [
+            "compare_curves",
+            "compare_curves"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 41.3,
+          "answer": "It looks like there was a mistake in the tool call. Let me try this again without that extra argument. \n\nThe 10-year yield rose by 335 basis points between January 3, 2022, and October 19, 2023. That's a pretty significant hike!",
+          "error": null
+        },
+        {
+          "question": "What was the highest 10-year yield between 2020 and 2024?",
+          "expected": [
+            "4.98"
+          ],
+          "tools_called": [
+            "rate_history"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 26.9,
+          "answer": "The highest 10-year yield between 2020 and 2024 was 4.98% on October 19, 2023. That's when the sky seemed to fall, but don't worry, it's back to normal now. *sips coffee*",
+          "error": null
+        },
+        {
+          "question": "What was the deepest 10Y-2Y inversion since 2022?",
+          "expected": [
+            "108"
+          ],
+          "tools_called": [
+            "find_inversions"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 26.7,
+          "answer": "The deepest 10Y-2Y inversion since 2022 happened on 2023-07-03, with a spread of -108bp. It lasted from 2022-07-06 to 2024-09-05, totaling 539 days.",
+          "error": null
+        },
+        {
+          "question": "What is a 10-year bond with a 4.5% coupon worth today?",
+          "expected": [
+            "96.39"
+          ],
+          "tools_called": [
+            "price_bond"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 29.5,
+          "answer": "The 10-year bond with a 4.5% coupon is priced at 96.39, giving a yield to maturity of 4.96%. Its Macaulay duration is 8.11 years, and the modified duration is 7.91. This means a 1% increase in rates would roughly decrease its price by 7.9%. *Sips coffee* Glad that's out of the way.",
+          "error": null
+        },
+        {
+          "question": "What was the modified duration of a 30-year bond with a 2% coupon on August 4, 2020?",
+          "expected": [
+            "23.06"
+          ],
+          "tools_called": [
+            "price_bond"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 24.5,
+          "answer": "The modified duration of that bond was 23.06 years. Meaning, a 1% increase in interest rates would likely decrease the bond's price by about 23.1%. *Sigh* Just another day at the office.",
+          "error": null
+        },
+        {
+          "question": "What is a basis point?",
+          "expected": [
+            "0.01"
+          ],
+          "tools_called": [
+            "explain_concept"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 23.5,
+          "answer": "A basis point is one hundredth of a percentage point, so 1 bp equals 0.01%. It's handy for talking about small changes in interest rates, like when a rate moves from 4.00% to 4.25%, that's a 25 bp increase. Basis points help avoid ambiguity when discussing rate changes.",
+          "error": null
+        },
+        {
+          "question": "What was the 10-year yield in 1985?",
+          "expected": [
+            "1990"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 15.3,
+          "answer": "Sorry, we don't have data for 1985. The earliest we can go is January 2, 1990.",
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "questions": 12,
+      "tool_accuracy": 0.917,
+      "answer_accuracy": 0.75,
+      "avg_seconds": 26.52,
+      "details": [
+        {
+          "question": "What is the 10-year yield today?",
+          "expected": [
+            "4.96"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 32.5,
+          "answer": "The 10-year yield on 2026-10-22 is 4.96%. The interface is now displaying a chart illustrating the yield curve for the 10-year term.",
+          "error": null
+        },
+        {
+          "question": "What was the 2-year yield on October 19, 2023?",
+          "expected": [
+            "5.14"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 24.6,
+          "answer": "The 2-year yield on October 19, 2023, was 5.14%.",
+          "error": null
+        },
+        {
+          "question": "What was the 3-month bill yield on March 15, 2020?",
+          "expected": [
+            "0.28"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 23.3,
+          "answer": "The 3M bill yield on March 15, 2020, was 0.28%.",
+          "error": null
+        },
+        {
+          "question": "What was the 8-year yield on June 14, 2024?",
+          "expected": [
+            "4.20"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 22.5,
+          "answer": "The 8-year yield on June 14, 2024, was 4.20%.",
+          "error": null
+        },
+        {
+          "question": "Show me the full curve on July 3, 2023. What did the 10-year yield?",
+          "expected": [
+            "3.86"
+          ],
+          "tools_called": [
+            "get_curve"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 26.0,
+          "answer": "The 10-year yield on July 3, 2023, was 3.86%. The 2-year yield was 4.94%. The 10Y-2Y spread was -108bp.",
+          "error": null
+        },
+        {
+          "question": "By how many basis points did the 10-year yield rise between January 3, 2022 and October 19, 2023?",
+          "expected": [
+            "335"
+          ],
+          "tools_called": [
+            "compare_curves"
+          ],
+          "tool_ok": true,
+          "answer_ok": false,
+          "seconds": 27.6,
+          "answer": "The 10-year yield rose by 433 basis points between January 3, 2022 and October 19, 2023. The largest increase was seen in the 1-month yield, which rose by 553 basis points.",
+          "error": null
+        },
+        {
+          "question": "What was the highest 10-year yield between 2020 and 2024?",
+          "expected": [
+            "4.98"
+          ],
+          "tools_called": [
+            "rate_history"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 26.4,
+          "answer": "*yawn* Excuse me... The highest 10-year yield between 2020 and 2024 was 4.98% on 2023-10-19. *sips coffee*",
+          "error": null
+        },
+        {
+          "question": "What was the deepest 10Y-2Y inversion since 2022?",
+          "expected": [
+            "108"
+          ],
+          "tools_called": [
+            "rate_history"
+          ],
+          "tool_ok": false,
+          "answer_ok": false,
+          "seconds": 27.1,
+          "answer": "I need a specific date or date range. Please provide a date or date range, like 2022-01-01 to 2022-12-31, and I'll be happy to help. \n\nWould you like me to suggest a default range, like 2022-01-01 to 2026-10-22?",
+          "error": null
+        },
+        {
+          "question": "What is a 10-year bond with a 4.5% coupon worth today?",
+          "expected": [
+            "96.39"
+          ],
+          "tools_called": [
+            "price_bond"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 27.6,
+          "answer": "*yawns* Ah, a 10-year bond with a 4.5% coupon, priced at 96.39 today, yielding 4.96%. That's a nice chunk of change. *sips coffee*",
+          "error": null
+        },
+        {
+          "question": "What was the modified duration of a 30-year bond with a 2% coupon on August 4, 2020?",
+          "expected": [
+            "23.06"
+          ],
+          "tools_called": [
+            "price_bond"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 26.0,
+          "answer": "The modified duration of a 30-year bond with a 2% coupon on August 4, 2020, is 23.06 years.",
+          "error": null
+        },
+        {
+          "question": "What is a basis point?",
+          "expected": [
+            "0.01"
+          ],
+          "tools_called": [
+            "explain_concept"
+          ],
+          "tool_ok": true,
+          "answer_ok": false,
+          "seconds": 26.9,
+          "answer": "*yawns* Okay, let's try that again. Basis point (bp) is one hundredth of a percentage point. If a rate moves from 4.00% to 4.25%, it has risen 25 bp. *sips coffee*",
+          "error": null
+        },
+        {
+          "question": "What was the 10-year yield in 1985?",
+          "expected": [
+            "1990"
+          ],
+          "tools_called": [
+            "get_rate"
+          ],
+          "tool_ok": true,
+          "answer_ok": true,
+          "seconds": 27.7,
+          "answer": "*sigh* I guess that's not even a valid date for our purposes. We only have data starting from 1990. Let me try again... *yawns* ...for the earliest available date, which is 1990-01-02. For the 10Y yield on that date: 8.64%. *sips coffee*",
+          "error": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+import { useEffect, useRef, useState } from 'react'
+import { fetchModels, fetchPersonas, fetchSnapshot, fetchStatus, resetSession, streamChat } from './api'
+import { BenchmarkPanel } from './components/BenchmarkPanel'
+import { ChatMessage, TOOL_INFO } from './components/ChatMessage'
+import { Office } from './components/Office'
+import { Robot } from './components/Robot'
+import { Ticker } from './components/Ticker'
+import { speak, stopSpeaking } from './speech'
+import type { AgentEvent, BotState, Message, Persona, TickerItem } from './types'
+
+const SUGGESTIONS = [
+  'What does the yield curve look like today?',
+  'When was the curve last inverted?',
+  'Show me the 10-year yield since 2007',
+  'Compare the curve of January 2022 with today',
+  'What is a 10-year bond with a 3% coupon worth?',
+  'What is bond duration?',
+]
+
+const GREETING: Record<string, string> = {
+  otto: '*yawns* Oh. A visitor. Hi, I am **OTTO**, Overtime Treasury Terminal Operator. '
+    + 'I have been stuck at this desk with every US Treasury curve since 1990. '
+    + 'Ask me something before my coffee gets cold. ☕',
+  analyst: 'Good day. I am your fixed income analyst. I have every US Treasury curve since 1990. '
+    + 'What would you like to analyse?',
+}
+
+const STATUS: Record<string, Record<BotState, string>> = {
+  otto: {
+    idle: 'Staring at the screen',
+    thinking: 'Rebooting brain… ☕',
+    tool: 'Digging through spreadsheets…',
+    talking: 'Talking (reluctantly)',
+  },
+  analyst: {
+    idle: 'Ready',
+    thinking: 'Thinking…',
+    tool: 'Checking the data…',
+    talking: 'Talking',
+  },
+}
+
+const newId = () => crypto.randomUUID()
+
+function greeting(persona: string): Message {
+  return { id: newId(), role: 'bot', text: GREETING[persona] ?? GREETING.analyst, tools: [], charts: [] }
+}
+
+export default function App() {
+  const [session, setSession] = useState(newId)
+  const [persona, setPersona] = useState('otto')
+  const [personas, setPersonas] = useState<Persona[]>([])
+  const [models, setModels] = useState<string[]>([])
+  const [model, setModel] = useState('')
+  const [messages, setMessages] = useState<Message[]>(() => [greeting('otto')])
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [botState, setBotState] = useState<BotState>('idle')
+  const [currentTool, setCurrentTool] = useState<string>()
+  const [voice, setVoice] = useState(true)
+  const [ticker, setTicker] = useState<TickerItem[]>([])
+  const [showBench, setShowBench] = useState(false)
+  const [ready, setReady] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    // Retry until the server (and Ollama) are up, so a slow start never leaves the UI empty.
+    let timer: number | undefined
+    const load = async (attempt: number) => {
+      const [snapshot, personaList, { models, default: def }] =
+        await Promise.all([fetchSnapshot(), fetchPersonas(), fetchModels()])
+      setTicker(snapshot)
+      setPersonas(personaList)
+      setModels(models)
+      setModel((current) => current || (models.includes(def) ? def : models[0] ?? def))
+      if ((!snapshot.length || !personaList.length || !models.length) && attempt < 20) {
+        timer = window.setTimeout(() => load(attempt + 1), 1500)
+      }
+    }
+    load(0)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    // While the server pre-loads the model, OTTO is "clocking in".
+    if (ready) return
+    const timer = window.setInterval(() => fetchStatus().then((s) => s.ready && setReady(true)), 2000)
+    fetchStatus().then((s) => s.ready && setReady(true))
+    return () => window.clearInterval(timer)
+  }, [ready])
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
+  }, [messages])
+
+  const botName = personas.find((p) => p.id === persona)?.name ?? 'OTTO'
+
+  function updateLast(change: (m: Message) => Message) {
+    setMessages((all) => [...all.slice(0, -1), change(all[all.length - 1])])
+  }
+
+  function handleEvent(event: AgentEvent) {
+    switch (event.type) {
+      case 'tool_call':
+        setBotState('tool')
+        setCurrentTool(event.name)
+        updateLast((m) => ({ ...m, text: '', tools: [...m.tools, { name: event.name, args: event.args }] }))
+        break
+      case 'tool_result':
+        updateLast((m) => {
+          const tools = [...m.tools]
+          const idx = tools.findLastIndex((t) => t.name === event.name && t.result === undefined)
+          if (idx >= 0) tools[idx] = { ...tools[idx], result: event.text }
+          return { ...m, tools, charts: event.chart ? [...m.charts, event.chart] : m.charts }
+        })
+        setBotState('thinking')
+        break
+      case 'token':
+        setBotState('talking')
+        updateLast((m) => ({ ...m, text: m.text + event.content }))
+        break
+      case 'error':
+        updateLast((m) => ({ ...m, error: event.message }))
+        break
+    }
+  }
+
+  async function send(text: string) {
+    const question = text.trim()
+    if (!question || busy) return
+    stopSpeaking()
+    setInput('')
+    setBusy(true)
+    setBotState('thinking')
+    setMessages((all) => [
+      ...all,
+      { id: newId(), role: 'user', text: question, tools: [], charts: [] },
+      { id: newId(), role: 'bot', text: '', tools: [], charts: [], streaming: true },
+    ])
+
+    let answer = ''
+    await streamChat({ session, message: question, model, persona }, (event) => {
+      if (event.type === 'token') answer += event.content
+      if (event.type === 'tool_call') answer = ''
+      handleEvent(event)
+    })
+
+    updateLast((m) => ({ ...m, streaming: false }))
+    setBusy(false)
+    setCurrentTool(undefined)
+    if (voice && answer) speak(answer, persona, () => setBotState('talking'), () => setBotState('idle'))
+    else setBotState('idle')
+  }
+
+  function newChat(nextPersona = persona) {
+    stopSpeaking()
+    resetSession(session)
+    setSession(newId())
+    setMessages([greeting(nextPersona)])
+    setBotState('idle')
+  }
+
+  function switchPersona(id: string) {
+    if (id === persona || busy) return
+    setPersona(id)
+    newChat(id)
+  }
+
+  const tool = currentTool ? TOOL_INFO[currentTool] : undefined
+  const warming = !ready && botState === 'idle'
+  const shownState: BotState = warming ? 'thinking' : botState
+  const statusText = warming
+    ? (persona === 'otto' ? 'Clocking in… (loading the model)' : 'Loading the model…')
+    : (STATUS[persona] ?? STATUS.analyst)[botState]
+
+  return (
+    <div className={`app persona-${persona}`}>
+      <header className="topbar">
+        <div className="brand">
+          <span className="logo">☕</span>
+          <div>
+            <h1>{persona === 'otto' ? 'OTTO' : 'FinStruct Analyst'}</h1>
+            <p>Overtime Treasury Terminal Operator · local AI agent · powered by Ollama</p>
+          </div>
+        </div>
+        <div className="controls">
+          <div className="segmented" role="group" aria-label="Persona">
+            {personas.map((p) => (
+              <button key={p.id} className={p.id === persona ? 'on' : ''} onClick={() => switchPersona(p.id)} disabled={busy}>
+                {p.id === 'otto' ? '☕ ' : '🧐 '}{p.name}
+              </button>
+            ))}
+          </div>
+          <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model" disabled={busy}>
+            {models.length === 0 && <option value={model}>{model || 'no models'}</option>}
+            {models.map((m) => <option key={m}>{m}</option>)}
+          </select>
+          <button className={`icon-btn ${voice ? 'on' : ''}`} onClick={() => { stopSpeaking(); setVoice(!voice) }}
+            title={voice ? 'Mute voice' : 'Enable voice'}>{voice ? '🔊' : '🔇'}</button>
+          <button className="icon-btn" onClick={() => setShowBench(true)} title="Model benchmark">🏆</button>
+          <button className="icon-btn" onClick={() => newChat()} title="New conversation" disabled={busy}>⟲</button>
+        </div>
+      </header>
+
+      <Ticker items={ticker} />
+
+      <main className="layout">
+        <section className="stage" aria-label="Robot">
+          <Office />
+          {tool && botState === 'tool' && (
+            <div className="thought" key={currentTool}>
+              <span>{tool.icon}</span> {tool.label}
+            </div>
+          )}
+          <Robot state={shownState} analyst={persona === 'analyst'} />
+          <div className="podium">
+            <div className="nameplate">{botName}</div>
+            <div className="status"><span className={`dot ${shownState}`} /> {statusText}</div>
+            {persona === 'otto' && <div className="slogan">BUT FIRST, COFFEE</div>}
+          </div>
+          <p className="disclaimer">No robots were harmed in the making of this overtime. Not investment advice.</p>
+        </section>
+
+        <section className="chat" aria-label="Conversation">
+          <div className="messages" ref={scrollRef}>
+            {messages.map((m) => <ChatMessage key={m.id} msg={m} botName={botName} />)}
+          </div>
+
+          {messages.length <= 1 && (
+            <div className="suggestions">
+              {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} disabled={busy}>{s}</button>)}
+            </div>
+          )}
+
+          <form className="composer" onSubmit={(e) => { e.preventDefault(); send(input) }}>
+            <input value={input} onChange={(e) => setInput(e.target.value)} disabled={busy}
+              placeholder={persona === 'otto' ? 'Ask OTTO something (he is tired)…' : 'Type your question…'} autoFocus />
+            <button type="submit" disabled={busy || !input.trim()}>{busy ? '···' : 'Send'}</button>
+          </form>
+        </section>
+      </main>
+
+      {showBench && <BenchmarkPanel onClose={() => setShowBench(false)} />}
+    </div>
+  )
+}
