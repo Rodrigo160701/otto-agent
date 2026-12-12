@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchModels, fetchPersonas, fetchSnapshot, fetchStatus, resetSession, streamChat } from './api'
 import { BenchmarkPanel } from './components/BenchmarkPanel'
-import { HistoryPanel, type SavedChat } from './components/HistoryPanel'
+import { HistoryPanel, sampleChats, type SavedChat } from './components/HistoryPanel'
 import { ChatMessage, TOOL_INFO } from './components/ChatMessage'
 import { Office } from './components/Office'
 import { Robot } from './components/Robot'
@@ -17,6 +17,29 @@ const SUGGESTIONS = [
   'What is a 10-year bond with a 3% coupon worth?',
   'What is bond duration?',
 ]
+
+// Follow-up questions to dig deeper, chosen from the last tool OTTO used.
+const FOLLOW_UPS: Record<string, string[]> = {
+  get_rate: ['And the 2-year?', 'Show me its history since 2020', 'What does the full curve look like?'],
+  get_curve: ['Compare it with January 2022', 'Is the curve inverted?', 'What is a basis point?'],
+  compare_curves: ['Why did rates change so much?', 'When was the curve last inverted?', 'What is the 10-year yield today?'],
+  rate_history: ['When was it highest?', 'Compare the curve of 2007 with today', 'What is a yield?'],
+  find_inversions: ['How deep did it get?', 'Why is an inversion a recession signal?', 'What does the curve look like today?'],
+  price_bond: ['What does duration mean?', 'And with a 5% coupon?', 'Why is the price below 100?'],
+  explain_concept: ['Give me an example with today\'s data', 'What is the 10-year yield today?', 'What is bond duration?'],
+  remember: ['What do you remember about me?', 'What is the 10-year yield today?'],
+  forget: ['What does the yield curve look like today?'],
+  list_available_data: ['What does the yield curve look like today?', 'Show me the 10-year yield since 2007'],
+}
+const DEFAULT_FOLLOW_UPS = ['When was the curve last inverted?', 'What is a 10-year bond with a 3% coupon worth?', 'What is bond duration?']
+
+function followUps(messages: Message[]): string[] {
+  const last = messages[messages.length - 1]
+  if (!last || last.role !== 'bot' || last.streaming || last.error || messages.length <= 1) return []
+  const tool = last.tools[last.tools.length - 1]?.name
+  const asked = new Set(messages.filter((m) => m.role === 'user').map((m) => m.text.toLowerCase()))
+  return (FOLLOW_UPS[tool ?? ''] ?? DEFAULT_FOLLOW_UPS).filter((q) => !asked.has(q.toLowerCase())).slice(0, 3)
+}
 
 const GREETING: Record<string, string> = {
   otto: '*yawns* Oh. A visitor. Hi, I am **OTTO**, Overtime Treasury Terminal Operator. '
@@ -129,7 +152,7 @@ export default function App() {
   /** Move the current conversation to the history (if it has at least one question). */
   function archiveCurrent() {
     if (!messages.some((m) => m.role === 'user')) return
-    setHistory((h) => [...h.filter((c) => c.id !== session), { id: session, started, messages: finished(messages) }])
+    setHistory((h) => [...h.filter((c) => c.id !== session), { id: session, started, messages: finished(messages), sample: session.startsWith('sample-') || undefined }])
   }
 
   function openChat(chat: SavedChat) {
@@ -280,9 +303,14 @@ export default function App() {
             {messages.map((m) => <ChatMessage key={m.id} msg={m} botName={botName} />)}
           </div>
 
-          {messages.length <= 1 && (
+          {messages.length <= 1 ? (
             <div className="suggestions">
               {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} disabled={busy}>{s}</button>)}
+            </div>
+          ) : !busy && followUps(messages).length > 0 && (
+            <div className="suggestions follow-ups">
+              <span className="follow-label">Dig deeper ↓</span>
+              {followUps(messages).map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}
             </div>
           )}
 
@@ -295,7 +323,8 @@ export default function App() {
       </main>
 
       {showBench && <BenchmarkPanel onClose={() => setShowBench(false)} />}
-      {showHistory && <HistoryPanel chats={history} onOpen={openChat} onClose={() => setShowHistory(false)} />}
+      {showHistory && <HistoryPanel chats={history} onOpen={openChat} onClose={() => setShowHistory(false)}
+        onAddSamples={() => setHistory((h) => [...sampleChats(), ...h.filter((c) => !c.sample)])} />}
     </div>
   )
 }
