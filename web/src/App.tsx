@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchModels, fetchPersonas, fetchSnapshot, fetchStatus, resetSession, streamChat } from './api'
 import { BenchmarkPanel } from './components/BenchmarkPanel'
+import { HistoryPanel, type SavedChat } from './components/HistoryPanel'
 import { ChatMessage, TOOL_INFO } from './components/ChatMessage'
 import { Office } from './components/Office'
 import { Robot } from './components/Robot'
@@ -46,13 +47,33 @@ function greeting(persona: string): Message {
   return { id: newId(), role: 'bot', text: GREETING[persona] ?? GREETING.analyst, tools: [], charts: [] }
 }
 
+// Conversations are saved in the browser so earlier tests survive a reload or a persona switch.
+const CURRENT_KEY = 'otto-current'
+const HISTORY_KEY = 'otto-history'
+const now = () => new Date().toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })
+
+function loadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+const finished = (messages: Message[]) => messages.map((m) => ({ ...m, streaming: false }))
+
 export default function App() {
-  const [session, setSession] = useState(newId)
+  const saved = loadJson<SavedChat | null>(CURRENT_KEY, null)
+  const [session, setSession] = useState(() => saved?.id ?? newId())
+  const [started, setStarted] = useState(() => saved?.started ?? now())
+  const [history, setHistory] = useState<SavedChat[]>(() => loadJson<SavedChat[]>(HISTORY_KEY, []))
+  const [showHistory, setShowHistory] = useState(false)
   const [persona, setPersona] = useState('otto')
   const [personas, setPersonas] = useState<Persona[]>([])
   const [models, setModels] = useState<string[]>([])
   const [model, setModel] = useState('')
-  const [messages, setMessages] = useState<Message[]>(() => [greeting('otto')])
+  const [messages, setMessages] = useState<Message[]>(() => saved?.messages.length ? finished(saved.messages) : [greeting('otto')])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [botState, setBotState] = useState<BotState>('idle')
@@ -92,6 +113,35 @@ export default function App() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CURRENT_KEY, JSON.stringify({ id: session, started, messages: finished(messages) }))
+    } catch { /* storage full: keep working */ }
+  }, [messages, session, started])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history))
+    } catch { /* storage full: keep working */ }
+  }, [history])
+
+  /** Move the current conversation to the history (if it has at least one question). */
+  function archiveCurrent() {
+    if (!messages.some((m) => m.role === 'user')) return
+    setHistory((h) => [...h.filter((c) => c.id !== session), { id: session, started, messages: finished(messages) }])
+  }
+
+  function openChat(chat: SavedChat) {
+    stopSpeaking()
+    archiveCurrent()
+    setHistory((h) => h.filter((c) => c.id !== chat.id))
+    setSession(chat.id)          // the server may have forgotten it; the transcript is still shown
+    setStarted(chat.started)
+    setMessages(finished(chat.messages))
+    setShowHistory(false)
+    setBotState('idle')
+  }
 
   const botName = personas.find((p) => p.id === persona)?.name ?? 'OTTO'
 
@@ -154,16 +204,19 @@ export default function App() {
 
   function newChat(nextPersona = persona) {
     stopSpeaking()
+    archiveCurrent()
     resetSession(session)
     setSession(newId())
+    setStarted(now())
     setMessages([greeting(nextPersona)])
     setBotState('idle')
   }
 
+  /** Same conversation, different voice: the server keeps the memory and only swaps the system prompt. */
   function switchPersona(id: string) {
     if (id === persona || busy) return
+    stopSpeaking()
     setPersona(id)
-    newChat(id)
   }
 
   const tool = currentTool ? TOOL_INFO[currentTool] : undefined
@@ -198,6 +251,7 @@ export default function App() {
           <button className={`icon-btn ${voice ? 'on' : ''}`} onClick={() => { stopSpeaking(); setVoice(!voice) }}
             title={voice ? 'Mute voice' : 'Enable voice'}>{voice ? '🔊' : '🔇'}</button>
           <button className="icon-btn" onClick={() => setShowBench(true)} title="Model benchmark">🏆</button>
+          <button className="icon-btn" onClick={() => { archiveCurrent(); setShowHistory(true) }} title="Conversation history" disabled={busy}>🕘</button>
           <button className="icon-btn" onClick={() => newChat()} title="New conversation" disabled={busy}>⟲</button>
         </div>
       </header>
@@ -241,6 +295,7 @@ export default function App() {
       </main>
 
       {showBench && <BenchmarkPanel onClose={() => setShowBench(false)} />}
+      {showHistory && <HistoryPanel chats={history} onOpen={openChat} onClose={() => setShowHistory(false)} />}
     </div>
   )
 }
