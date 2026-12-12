@@ -6,7 +6,7 @@ import { ChatMessage, TOOL_INFO } from './components/ChatMessage'
 import { Office } from './components/Office'
 import { Robot } from './components/Robot'
 import { Ticker } from './components/Ticker'
-import { speak, stopSpeaking } from './speech'
+import { LiveSpeaker, stopSpeaking } from './speech'
 import type { AgentEvent, BotState, Message, Persona, TickerItem } from './types'
 
 const SUGGESTIONS = [
@@ -211,17 +211,18 @@ export default function App() {
       { id: newId(), role: 'bot', text: '', tools: [], charts: [], streaming: true },
     ])
 
-    let answer = ''
+    // With voice on, OTTO starts speaking each sentence as soon as it is written.
+    const speaker = voice ? new LiveSpeaker(persona, () => setBotState('talking'), () => setBotState('idle')) : null
     await streamChat({ session, message: question, model, persona }, (event) => {
-      if (event.type === 'token') answer += event.content
-      if (event.type === 'tool_call') answer = ''
+      if (event.type === 'token') speaker?.push(event.content)
+      if (event.type === 'tool_call') speaker?.reset()
       handleEvent(event)
     })
 
     updateLast((m) => ({ ...m, streaming: false }))
     setBusy(false)
     setCurrentTool(undefined)
-    if (voice && answer) speak(answer, persona, () => setBotState('talking'), () => setBotState('idle'))
+    if (speaker) speaker.finish()
     else setBotState('idle')
   }
 

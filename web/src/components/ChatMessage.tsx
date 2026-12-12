@@ -1,3 +1,4 @@
+import { RetroTerminal } from './RetroTerminal'
 import { Fragment, useState, type ReactNode } from 'react'
 import type { Message, ToolStep } from '../types'
 import { ChartCard } from './ChartCard'
@@ -72,7 +73,8 @@ export function ChatMessage({ msg, botName }: { msg: Message; botName: string })
       <div className="msg-author">{botName}</div>
       {msg.tools.length > 0 && <div className="tools">{msg.tools.map((t, i) => <ToolChip key={i} step={t} />)}</div>}
       {msg.charts.map((c, i) => <ChartCard key={i} chart={c} />)}
-      {(msg.text || msg.streaming) && (
+      {msg.streaming && !msg.text && <RetroTerminal tools={msg.tools} />}
+      {msg.text && (
         <div className="bubble">
           <Markdown text={msg.text} />
           {msg.streaming && <span className="caret" />}
