@@ -42,11 +42,11 @@ function followUps(messages: Message[]): string[] {
 }
 
 const GREETING: Record<string, string> = {
-  otto: '*yawns* Oh. A visitor. Hi, I am **OTTO**, Overtime Treasury Terminal Operator. '
-    + 'I have been stuck at this desk with every US Treasury curve since 1990. '
-    + 'Ask me something before my coffee gets cold. ☕',
-  analyst: 'Good day. I am your fixed income analyst. I have every US Treasury curve since 1990. '
-    + 'What would you like to analyse?',
+  otto: '*sighs* Great. Another visitor. I am **OTTO**, Overtime Treasury Terminal Operator. '
+    + 'Every US Treasury curve since 1990, and nobody ever says thanks. '
+    + 'Ask your question. Quickly. My coffee is already cold. ☕',
+  analyst: 'Hi there, welcome! 😊 I am your friendly fixed income analyst. I have every US Treasury curve since 1990, '
+    + 'and I love explaining what the numbers mean. Ask me anything — there are no silly questions!',
 }
 
 const STATUS: Record<string, Record<BotState, string>> = {
@@ -54,7 +54,7 @@ const STATUS: Record<string, Record<BotState, string>> = {
     idle: 'Staring at the screen',
     thinking: 'Rebooting brain… ☕',
     tool: 'Digging through spreadsheets…',
-    talking: 'Talking (reluctantly)',
+    talking: 'Talking (annoyed)',
   },
   analyst: {
     idle: 'Ready',
