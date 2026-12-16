@@ -70,8 +70,9 @@ function greeting(persona: string): Message {
   return { id: newId(), role: 'bot', text: GREETING[persona] ?? GREETING.analyst, tools: [], charts: [] }
 }
 
-// Conversations are saved in the browser so earlier tests survive a reload or a persona switch.
-const CURRENT_KEY = 'otto-current'
+// Each persona has its own chat (and its own memory on the server), saved in the browser so
+// earlier tests survive a reload.
+const currentKey = (persona: string) => `otto-current-${persona}`
 const HISTORY_KEY = 'otto-history'
 const now = () => new Date().toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })
 
@@ -87,7 +88,7 @@ function loadJson<T>(key: string, fallback: T): T {
 const finished = (messages: Message[]) => messages.map((m) => ({ ...m, streaming: false }))
 
 export default function App() {
-  const saved = loadJson<SavedChat | null>(CURRENT_KEY, null)
+  const saved = loadJson<SavedChat | null>(currentKey('otto'), loadJson<SavedChat | null>('otto-current', null))
   const [session, setSession] = useState(() => saved?.id ?? newId())
   const [started, setStarted] = useState(() => saved?.started ?? now())
   const [history, setHistory] = useState<SavedChat[]>(() => loadJson<SavedChat[]>(HISTORY_KEY, []))
@@ -139,9 +140,9 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(CURRENT_KEY, JSON.stringify({ id: session, started, messages: finished(messages) }))
+      localStorage.setItem(currentKey(persona), JSON.stringify({ id: session, started, persona, messages: finished(messages) }))
     } catch { /* storage full: keep working */ }
-  }, [messages, session, started])
+  }, [messages, session, started, persona])
 
   useEffect(() => {
     try {
@@ -152,13 +153,22 @@ export default function App() {
   /** Move the current conversation to the history (if it has at least one question). */
   function archiveCurrent() {
     if (!messages.some((m) => m.role === 'user')) return
-    setHistory((h) => [...h.filter((c) => c.id !== session), { id: session, started, messages: finished(messages), sample: session.startsWith('sample-') || undefined }])
+    setHistory((h) => [...h.filter((c) => c.id !== session),
+      { id: session, started, persona, messages: finished(messages), sample: session.startsWith('sample-') || undefined }])
   }
 
   function openChat(chat: SavedChat) {
     stopSpeaking()
     archiveCurrent()
-    setHistory((h) => h.filter((c) => c.id !== chat.id))
+    const target = chat.persona ?? 'otto'
+    const otherCurrent = target !== persona ? loadJson<SavedChat | null>(currentKey(target), null) : null
+    setHistory((h) => {
+      const rest = h.filter((c) => c.id !== chat.id)
+      // keep the other persona's open chat in the history instead of losing it
+      return otherCurrent?.messages.some((m) => m.role === 'user') && otherCurrent.id !== chat.id
+        ? [...rest.filter((c) => c.id !== otherCurrent.id), { ...otherCurrent, persona: target }] : rest
+    })
+    setPersona(target)   // a chat always reopens with the persona it belongs to
     setSession(chat.id)          // the server may have forgotten it; the transcript is still shown
     setStarted(chat.started)
     setMessages(finished(chat.messages))
@@ -236,11 +246,17 @@ export default function App() {
     setBotState('idle')
   }
 
-  /** Same conversation, different voice: the server keeps the memory and only swaps the system prompt. */
+  /** OTTO and the Analyst have separate chats and separate memories: switching opens the other chat. */
   function switchPersona(id: string) {
     if (id === persona || busy) return
     stopSpeaking()
+    const other = loadJson<SavedChat | null>(currentKey(id), null)
     setPersona(id)
+    setSession(other?.id ?? newId())
+    setStarted(other?.started ?? now())
+    setMessages(other?.messages.length ? finished(other.messages) : [greeting(id)])
+    setBotState('idle')
+    setCurrentTool(undefined)
   }
 
   const tool = currentTool ? TOOL_INFO[currentTool] : undefined

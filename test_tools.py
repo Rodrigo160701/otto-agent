@@ -101,3 +101,18 @@ def test_long_term_memory(tmp_path, monkeypatch):
     assert "Rodrigo" in system_prompt("otto")      # injected into every conversation
     assert "Forgot 1" in text(tools.forget("Rodrigo"))
     assert tools.load_memories() == []
+
+
+def test_personas_do_not_share_memory(tmp_path, monkeypatch):
+    import tools
+    monkeypatch.setattr(tools, "MEMORY_PATH", tmp_path / "memory.json")
+    try:
+        tools.use_memory_of("otto")
+        tools.remember("The user's name is Rodrigo")
+        tools.use_memory_of("analyst")
+        assert tools.load_memories() == []
+        tools.remember("The user likes the 30-year")
+        assert tools.load_memories("otto") == ["The user's name is Rodrigo"]
+        assert tools.load_memories("analyst") == ["The user likes the 30-year"]
+    finally:
+        tools.use_memory_of("otto")

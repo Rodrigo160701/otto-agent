@@ -17,7 +17,7 @@ from functools import lru_cache
 
 import ollama
 
-from tools import CURVES, TOOLS, load_memories
+from tools import CURVES, TOOLS, load_memories, use_memory_of
 
 DEFAULT_MODEL = os.environ.get("FINSTRUCT_MODEL", "qwen2.5:7b")
 MAX_TOOL_ROUNDS = 5     # stop a model that keeps calling tools forever
@@ -109,7 +109,7 @@ def warm_up(model: str = DEFAULT_MODEL):
 def system_prompt(persona: str) -> str:
     rules = COMMON_RULES.format(first=CURVES.index.min().date(), last=CURVES.index.max().date())
     prompt = PERSONAS.get(persona, PERSONAS["otto"])["prompt"] + "\n" + rules
-    memories = load_memories()
+    memories = load_memories(persona if persona in PERSONAS else "otto")
     if memories:
         prompt += "\nLong-term memory (facts you saved in earlier conversations):\n"
         prompt += "\n".join(f"- {m}" for m in memories) + "\n"
@@ -131,7 +131,8 @@ class Agent:
 
     def stream(self, question: str):
         """Answer one question, yielding events; the conversation is kept as memory."""
-        # Refresh the system prompt so facts saved with `remember` are always included.
+        # Each persona has its own long-term memory; refresh the prompt so new facts are included.
+        use_memory_of(self.persona)
         self.messages[0] = {"role": "system", "content": system_prompt(self.persona)}
         checkpoint = len(self.messages)
         self.messages.append({"role": "user", "content": question})

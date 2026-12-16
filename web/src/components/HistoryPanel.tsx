@@ -4,6 +4,7 @@ export interface SavedChat {
   id: string
   started: string
   messages: Message[]
+  persona?: string
   sample?: boolean
 }
 
@@ -54,6 +55,7 @@ export function HistoryPanel({ chats, onOpen, onAddSamples, onClose }: {
                 <button key={c.id} className="history-row" onClick={() => onOpen(c)}>
                   <span className="history-date">
                     {c.sample && <span className="sample-tag">🧪 sample</span>}
+                    <span className="persona-tag">{c.persona === 'analyst' ? '🧐 Analyst' : '☕ OTTO'}</span>
                     {c.started} · {questions.length} question{questions.length === 1 ? '' : 's'}
                   </span>
                   {questions.slice(0, 4).map((q) => <span key={q.id} className="history-q">“{q.text}”</span>)}

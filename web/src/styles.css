@@ -333,3 +333,4 @@ select {
 .retro-led.disk { background: #ffb43c; box-shadow: 0 0 6px #ffb43c; animation: blink .23s steps(1) infinite; }
 .retro-label { flex: 1; }
 .retro-floppy { width: 46px; height: 5px; border-radius: 3px; background: #3e3a2c; }
+.persona-tag { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 999px; background: #1d2b4f; color: var(--text, #e8ecf7); font-size: 11px; }

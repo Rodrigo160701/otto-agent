@@ -446,19 +446,31 @@ def market_snapshot() -> list[dict]:
 # Long-term memory: facts about the user that survive restarts (memory.json)
 # --------------------------------------------------------------------------- #
 
-MEMORY_PATH = Path(__file__).resolve().parent / "memory.json"
+MEMORY_PATH = Path(__file__).resolve().parent / "memory.json"   # OTTO's memory
 MAX_MEMORIES = 30
+_memory_owner = "otto"   # each persona has its own long-term memory: they never share facts
 
 
-def load_memories() -> list[str]:
+def use_memory_of(persona: str):
+    """Select whose long-term memory remember/forget/load_memories work on."""
+    global _memory_owner
+    _memory_owner = persona or "otto"
+
+
+def _memory_path(persona: str | None = None) -> Path:
+    owner = persona or _memory_owner
+    return MEMORY_PATH if owner == "otto" else MEMORY_PATH.with_name(f"memory_{owner}.json")
+
+
+def load_memories(persona: str | None = None) -> list[str]:
     try:
-        return json.loads(MEMORY_PATH.read_text(encoding="utf-8"))
+        return json.loads(_memory_path(persona).read_text(encoding="utf-8"))
     except Exception:
         return []
 
 
 def _save_memories(memories: list[str]):
-    MEMORY_PATH.write_text(json.dumps(memories[-MAX_MEMORIES:], indent=2, ensure_ascii=False), encoding="utf-8")
+    _memory_path().write_text(json.dumps(memories[-MAX_MEMORIES:], indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def remember(fact: str) -> dict:
