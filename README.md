@@ -18,10 +18,16 @@ Everything runs locally: no cloud APIs, no internet needed during the demo.
 | **Knowledge (RAG)** | finance glossary searched with `nomic-embed-text` embeddings ([knowledge/glossary.md](knowledge/glossary.md)) |
 | **Memory** | short-term: the last 20 messages of the conversation, so follow-ups like "and the 30-year?" work · long-term: `remember` / `forget` tools save facts about the user (name, preferences) to `memory.json`, injected into every new conversation, even after a restart |
 | **Context** | system prompt with the data range, strict "never invent numbers" rules and a persona |
-| **Personas** | OTTO (tired, sarcastic office robot) and a sober Analyst — same tools, different voice |
+| **Personas** | OTTO (rude and direct: every number, no explanations) and a friendly Analyst (explains everything in detail). Same model, same tools, same data — only the system prompt changes, so the same question gives the same numbers in two very different answers. Switching keeps the conversation |
 | **Model benchmark** | 12 questions with known answers, scored for tool choice, correct number and speed ([benchmark.py](benchmark.py)) |
-| **Web interface** | TypeScript + React: animated SVG robot in a night-time office (dozes off, sips coffee, wakes up when it uses a tool), live rates ticker, streaming text, tool timeline, charts, text-to-speech ([web/](web/)) |
+| **Web interface** | TypeScript + React: animated SVG robot in a night-time office (dozes off, sips coffee, wakes up when it uses a tool), retro green-screen computer showing the tool being run, live rates ticker, streaming text, tool timeline, charts, text-to-speech that speaks each sentence as it is written, "Dig deeper" follow-up questions, conversation history ([web/](web/)) |
 | **Robustness** | tools never raise, errors go back to the model as text, failed Ollama calls are retried, the UI never crashes |
+
+## Lesson learned: prompts can cause hallucinations too
+
+While tuning OTTO's prompt, an example answer with real bond numbers was copied by the model into an
+unrelated answer, and a too-strict answer template made it skip the tools and invent everything.
+Removing the numbers and keeping the instructions simple fixed both. Prompt changes need testing, just like code.
 
 ## Run it
 
